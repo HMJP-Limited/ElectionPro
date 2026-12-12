@@ -14,10 +14,11 @@ The planned stack is React Native with Expo for the Android-first field app, Nex
 
 ## Project plans
 
+- [Product specification and screen walkthrough](docs/product-specification.md)
 - [Implementation plan](docs/implementation-plan.md)
 - [Private VPS and Cloudflare Tunnel deployment plan](docs/deployment-plan.md)
 
-ElectionPro is in development. The repository currently contains the project plans.
+ElectionPro is in development. The screen concepts use fictional training data.
 
 ## License
 

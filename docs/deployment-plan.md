@@ -17,13 +17,16 @@ Use a named tunnel and explicit host and path mappings. Replace `<domain>` with 
 | `mcp-admin.<domain>/mcp/admin` | `http://electionpro-api:8080` | Application OAuth with staff MFA and scoped permissions. Route authenticated media downloads on the same hostname. |
 | `auth.<domain>` | `http://electionpro-auth:8080` | Browser sign-in and OAuth discovery |
 
-Expose protocol and download routes explicitly on each MCP hostname. Staff use Cloudflare Access for the browser portal. MCP clients use the application's OAuth flow with staff MFA for admin actions. Keep staff restrictions in Go for every data request, including downloads and resumes. Use a private worker connection for ingestion MCP. Add a dedicated authenticated tunnel route if an approved upstream feed requires webhooks.
+Allow only the designated application paths and required OAuth discovery routes on each hostname. Scope the mobile API host to mobile routes. Restrict original-media downloads to authorized staff paths on the admin portal and admin MCP hosts. Validate host, path, token audience and record permissions in Go, including on resumed downloads. Staff use Cloudflare Access for the browser portal. MCP clients use the application's OAuth flow with staff MFA for admin actions.
+
+Bind ingestion MCP to a separate private listener reachable by authorized workers only. Exclude ingestion and identity administration from all tunnel routes. Add a dedicated authenticated tunnel route if an approved upstream feed requires webhooks. Test that the public API and reports hosts cannot reach staff or internal paths. [Product access model](product-specification.md#who-can-do-what)
 
 ## Media, secrets, and jobs
 
 - Use private S3-compatible storage. Default to Hetzner Object Storage for a Hetzner deployment. Keep field originals, redacted derivatives, identity documents, and INEC source artifacts under their respective application access and retention rules. [Hetzner Object Storage](https://www.hetzner.com/storage/object-storage/)
 - Post resumable evidence parts through Go in requests of up to 8 MiB. Assemble the upload in object storage and verify the final hash before completing it. Serve authorized original downloads as authenticated resumable streams. Return `Cache-Control: private, no-store` for restricted content and bypass Cloudflare caching for evidence, auth, API, and MCP responses. [Cloudflare upload limits](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-413/) · [Cloudflare cache settings](https://developers.cloudflare.com/cache/how-to/cache-rules/settings/)
 - Run Go workers separately from the API. Use River and PostgreSQL to persist retries and job state across restarts. Monitor ingest freshness, failed imports, job age, upload completion, review queues, and tunnel health.
+- Keep pending PVC images in isolated encrypted storage outside backups and version history. Revoke access on review closure, purge the image and any temporary copies, and retry failed deletions with operator alerts. Record the decision without copying card contents to logs or exports. Apply retention and legal holds to case evidence separately.
 - Store tunnel credentials, database credentials, storage keys, and identity secrets in deployment-managed secrets. Use synthetic fixtures for GitHub CI. Keep production election evidence, identity documents, and secrets in runtime storage with scoped access.
 
 ## Release and recovery
